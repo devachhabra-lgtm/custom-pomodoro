@@ -5,13 +5,10 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChang
 import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const FIREBASE_CONFIG = {
- apiKey: "AIzaSyB3TNNrk-v6dyuGgecwvtCA5BP2fmwpyrg",
-  authDomain: "custom-pomodoro-6f9af.firebaseapp.com",
-  projectId: "custom-pomodoro-6f9af",
-  storageBucket: "custom-pomodoro-6f9af.firebasestorage.app",
-  messagingSenderId: "426700637075",
-  appId: "1:426700637075:web:e0dda00be7f7c794f99e66",
-  measurementId: "G-R41Q2Q67EX"
+  apiKey: "YOUR_FIREBASE_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  appId: "YOUR_FIREBASE_APP_ID"
 };
 const firebaseReady = !Object.values(FIREBASE_CONFIG).some(v => String(v).startsWith("YOUR_"));
 let auth=null, db=null, currentUser=null, unsubscribeCloud=null;
@@ -21,6 +18,27 @@ if(firebaseReady){
 }
 
 const $=id=>document.getElementById(id);
+const timerChannel = ("BroadcastChannel" in window) ? new BroadcastChannel("focus-loop-timer") : null;
+let lastTimerBroadcast = 0;
+function publishTimerState(force=false){
+  if(!timerChannel) return;
+  const now=Date.now();
+  if(!force && now-lastTimerBroadcast<450) return;
+  lastTimerBroadcast=now;
+  const task=state.tasks.find(t=>t.id===state.selectedTaskId);
+  const remaining=state.running&&!state.paused?Math.max(0,state.deadline-now):state.remaining;
+  timerChannel.postMessage({type:"state",sentAt:now,running:state.running,paused:state.paused,phase:state.phase,remaining,deadline:state.deadline,duration:state.duration,mode:state.mode,completed:state.completed,total:state.mode==="plan"?planValues().n:null,task:task?.title||"No task selected",theme:state.settings.theme||"midnight"});
+}
+if(timerChannel){
+  timerChannel.addEventListener("message",e=>{
+    const m=e.data||{}; if(m.type!=="command") return;
+    if(m.action==="pause") pauseTimer();
+    if(m.action==="resume") startTimer();
+    if(m.action==="stop") stopTimer();
+    if(m.action==="skip") skipTimer();
+  });
+}
+
 const STORAGE_KEY="focusLoopGithub_v1";
 const state={tasks:[],settings:{theme:"midnight",mood:"deep",mode:"plan",totalHours:12,sessionCount:6,planBreak:15,focusHours:2,focusMinutes:0,loopBreak:30,focusSound:"bell",breakSound:"chime"},filter:"all",search:"",mode:"plan",running:false,paused:false,phase:"focus",deadline:0,remaining:0,duration:0,completed:0,breaks:0,focusedMs:0,tick:null,alarmInterval:null,alarmStart:0,audio:null,selectedTaskId:"",cloudUnsub:null};
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -60,13 +78,13 @@ function renderDots(){const n=state.mode==="plan"?planValues().n:Math.min(12,Mat
 function updateStats(){$("statSessions").textContent=`${state.completed} / ${state.mode==="plan"?planValues().n:"∞"}`;$("statFocused").textContent=fmt(state.focusedMs).slice(0,5);$("statBreaks").textContent=state.breaks;renderDots()}
 function updateButtons(){$("startTimer").disabled=state.running&&!state.paused;$("startTimer").textContent=state.paused?"Resume":state.running?"Running":"Start focus";$("pauseTimer").disabled=!state.running||state.paused;$("skipTimer").disabled=!state.running;$("stopTimer").disabled=!state.running;$("runState").textContent=!state.running?"READY":state.paused?"PAUSED":"TIMER RUNNING"}
 function preview(){const f=currentFocus();$("clock").textContent=fmt(Math.max(0,f));$("phase").textContent="FOCUS SESSION";$("clockCaption").textContent="TIME REMAINING";$("timerRing").style.setProperty("--progress","0%");$("timerDetail").textContent=state.mode==="plan"?`${planValues().n} focus sessions · ${human((planValues().n-1)*planValues().b)} planned breaks`:"Repeating focus and break cycle";updateStats()}
-function beginPhase(p){state.phase=p;state.duration=p==="focus"?currentFocus():currentBreak();if(state.duration<=0&&p==="break"){beginPhase("focus");return}state.remaining=state.duration;state.deadline=Date.now()+state.duration;state.running=true;state.paused=false;$("phase").textContent=p==="focus"?"FOCUS SESSION":"BREAK TIME";$("phase").style.color=p==="focus"?"var(--accent2)":"var(--accent)";$("clockCaption").textContent=p==="focus"?"TIME TO FOCUS":"TIME TO RESET";$("timerDetail").textContent=p==="focus"?`Session ${state.completed+1}${state.selectedTaskId?" · "+(state.tasks.find(t=>t.id===state.selectedTaskId)?.title||""):""}`:"Step away, stretch and recharge";updateButtons();tick()}
-function startTimer(){if(state.mode==="plan"&&planValues().focus<60000){toast("Each focus session must be at least one minute. Reduce breaks or session count.");return}if(!state.running){state.completed=0;state.breaks=0;state.focusedMs=0;beginPhase("focus")}else if(state.paused){state.paused=false;state.deadline=Date.now()+state.remaining;updateButtons();tick()}if("Notification"in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{})}
-function tick(){clearTimeout(state.tick);if(!state.running||state.paused)return;const left=Math.max(0,state.deadline-Date.now());state.remaining=left;$("clock").textContent=fmt(left);$("timerRing").style.setProperty("--progress",`${(1-left/state.duration)*100}%`);updateStats();if(left<=0){if(state.phase==="focus")state.focusedMs+=state.duration;transition();return}state.tick=setTimeout(tick,200)}
-function transition(){clearTimeout(state.tick);const ended=state.phase;if(ended==="focus")state.completed++;else state.breaks++;const finished=state.mode==="plan"&&ended==="focus"&&state.completed>=planValues().n;if(finished){state.running=false;state.paused=false;$("phase").textContent="PLAN COMPLETE";$("clock").textContent="00:00:00";$("clockCaption").textContent="ALL DONE";$("timerDetail").textContent="You completed every focus session in your planned time block.";updateButtons();updateStats();showAlarm("plan");return}if(ended==="focus"&&currentBreak()===0)beginPhase("focus");else beginPhase(ended==="focus"?"break":"focus");updateStats();showAlarm(ended)}
-function pauseTimer(){if(!state.running||state.paused)return;state.remaining=Math.max(0,state.deadline-Date.now());state.paused=true;clearTimeout(state.tick);$("clock").textContent=fmt(state.remaining);$("timerDetail").textContent="Paused. Resume when you're ready.";updateButtons()}
-function skipTimer(){if(!state.running)return;clearTimeout(state.tick);if(state.phase==="focus"){state.focusedMs+=Math.max(0,state.duration-state.remaining);state.completed++;if(state.mode==="plan"&&state.completed>=planValues().n){state.running=false;$("phase").textContent="PLAN COMPLETE";$("clock").textContent="00:00:00";updateButtons();updateStats();showAlarm("plan");return}beginPhase(currentBreak()>0?"break":"focus")}else{state.breaks++;beginPhase("focus")}updateStats()}
-function stopTimer(){clearTimeout(state.tick);state.running=false;state.paused=false;state.completed=0;state.breaks=0;state.focusedMs=0;$("phase").textContent="FOCUS SESSION";$("phase").style.color="var(--accent2)";$("clockCaption").textContent="TIME REMAINING";$("runState").textContent="READY";preview();updateButtons()}
+function beginPhase(p){state.phase=p;state.duration=p==="focus"?currentFocus():currentBreak();if(state.duration<=0&&p==="break"){beginPhase("focus");return}state.remaining=state.duration;state.deadline=Date.now()+state.duration;state.running=true;state.paused=false;$("phase").textContent=p==="focus"?"FOCUS SESSION":"BREAK TIME";$("phase").style.color=p==="focus"?"var(--accent2)":"var(--accent)";$("clockCaption").textContent=p==="focus"?"TIME TO FOCUS":"TIME TO RESET";$("timerDetail").textContent=p==="focus"?`Session ${state.completed+1}${state.selectedTaskId?" · "+(state.tasks.find(t=>t.id===state.selectedTaskId)?.title||""):""}`:"Step away, stretch and recharge";updateButtons();publishTimerState(true);tick()}
+function startTimer(){if(state.mode==="plan"&&planValues().focus<60000){toast("Each focus session must be at least one minute. Reduce breaks or session count.");return}if(!state.running){state.completed=0;state.breaks=0;state.focusedMs=0;beginPhase("focus")}else if(state.paused){state.paused=false;state.deadline=Date.now()+state.remaining;updateButtons();publishTimerState(true);tick()}if("Notification"in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{})}
+function tick(){clearTimeout(state.tick);if(!state.running||state.paused)return;const left=Math.max(0,state.deadline-Date.now());state.remaining=left;publishTimerState();$("clock").textContent=fmt(left);$("timerRing").style.setProperty("--progress",`${(1-left/state.duration)*100}%`);updateStats();if(left<=0){if(state.phase==="focus")state.focusedMs+=state.duration;transition();return}state.tick=setTimeout(tick,200)}
+function transition(){clearTimeout(state.tick);const ended=state.phase;if(ended==="focus")state.completed++;else state.breaks++;const finished=state.mode==="plan"&&ended==="focus"&&state.completed>=planValues().n;if(finished){state.running=false;state.paused=false;$("phase").textContent="PLAN COMPLETE";$("clock").textContent="00:00:00";$("clockCaption").textContent="ALL DONE";$("timerDetail").textContent="You completed every focus session in your planned time block.";updateButtons();updateStats();publishTimerState(true);showAlarm("plan");return}if(ended==="focus"&&currentBreak()===0)beginPhase("focus");else beginPhase(ended==="focus"?"break":"focus");updateStats();showAlarm(ended)}
+function pauseTimer(){if(!state.running||state.paused)return;state.remaining=Math.max(0,state.deadline-Date.now());state.paused=true;clearTimeout(state.tick);publishTimerState(true);$("clock").textContent=fmt(state.remaining);$("timerDetail").textContent="Paused. Resume when you're ready.";updateButtons()}
+function skipTimer(){if(!state.running)return;clearTimeout(state.tick);if(state.phase==="focus"){state.focusedMs+=Math.max(0,state.duration-state.remaining);state.completed++;if(state.mode==="plan"&&state.completed>=planValues().n){state.running=false;$("phase").textContent="PLAN COMPLETE";$("clock").textContent="00:00:00";updateButtons();updateStats();publishTimerState(true);showAlarm("plan");return}beginPhase(currentBreak()>0?"break":"focus")}else{state.breaks++;beginPhase("focus")}updateStats()}
+function stopTimer(){clearTimeout(state.tick);state.running=false;state.paused=false;state.completed=0;state.breaks=0;state.focusedMs=0;$("phase").textContent="FOCUS SESSION";$("phase").style.color="var(--accent2)";$("clockCaption").textContent="TIME REMAINING";$("runState").textContent="READY";preview();updateButtons();publishTimerState(true)}
 function getAudio(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;state.audio=state.audio||new C();if(state.audio.state==="suspended")state.audio.resume();return state.audio}
 const patterns={bell:[[660,0,.3],[880,.22,.5]],chime:[[784,0,.2],[988,.2,.2],[1175,.4,.48]],digital:[[880,0,.12],[880,.19,.12],[1175,.4,.17]],marimba:[[523,0,.25],[659,.22,.25],[784,.44,.35]],alarm:[[880,0,.22],[660,.25,.22],[880,.5,.22],[660,.75,.22]]};
 function playPattern(ctx,type,at){(patterns[type]||patterns.bell).forEach(([hz,d,l])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type==="marimba"?"triangle":"sine";o.frequency.value=hz;g.gain.setValueAtTime(.0001,at+d);g.gain.exponentialRampToValueAtTime(type==="alarm"?.18:.13,at+d+.015);g.gain.exponentialRampToValueAtTime(.0001,at+d+l);o.connect(g);g.connect(ctx.destination);o.start(at+d);o.stop(at+d+l+.03)})}
@@ -86,6 +104,17 @@ function testSound(which){const sound=which==="focus"?$("focusSound").value:$("b
 $("enableNotifications").addEventListener("click",async()=>{if(!("Notification"in window))return toast("Notifications are not supported in this browser");const p=await Notification.requestPermission();$("notificationStatus").textContent=p==="granted"?"Notifications enabled":`Permission: ${p}`});
 $("exportData").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({tasks:state.tasks,settings:state.settings},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="focus-loop-backup.json";a.click();URL.revokeObjectURL(a.href)});
 
+
+$("openFloatingTimer").addEventListener("click",()=>{
+  publishTimerState(true);
+  if(window.focusLoopDesktop?.openFloatingTimer){ window.focusLoopDesktop.openFloatingTimer(); }
+  else {
+    const w=window.open("floating/floating.html","FocusLoopFloating","popup=yes,width=310,height=190,resizable=yes");
+    if(!w) toast("Your browser blocked the pop-up. Allow pop-ups for this site and try again.");
+    else toast("Floating timer opened. Browser pop-ups cannot stay above other apps.");
+  }
+});
+
 // Firebase Auth + Firestore cloud sync. Local data remains available when signed out.
 async function cloudSave(){persist();if(!currentUser||!db)return;try{$("saveStatus").textContent="Syncing…";await setDoc(doc(db,"users",currentUser.uid),{tasks:state.tasks,settings:state.settings,updatedAt:Date.now()},{merge:true});$("saveStatus").textContent="Synced to cloud"}catch(e){console.error(e);$("saveStatus").textContent="Saved locally";toast("Cloud sync failed; local copy is safe")}}
 async function signIn(){if(!auth){toast("Add Firebase configuration in app.js to enable Google sign-in");return}try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){console.error(e);toast(e.message||"Google sign-in failed")}}
@@ -95,4 +124,4 @@ function setUserUI(user){currentUser=user;$("googleSignIn").hidden=!!user;$("goo
 if(auth){onAuthStateChanged(auth,async user=>{setUserUI(user);if(unsubscribeCloud){unsubscribeCloud();unsubscribeCloud=null}if(!user)return;const ref=doc(db,"users",user.uid);try{const snap=await getDoc(ref);if(snap.exists()){const cloud=snap.data();state.tasks=Array.isArray(cloud.tasks)?cloud.tasks:state.tasks;state.settings={...state.settings,...(cloud.settings||{})};applySettings();persist();renderTasks();renderTaskSelect();syncSettingsUI()}else await cloudSave();unsubscribeCloud=onSnapshot(ref,snap=>{if(!snap.exists())return;const d=snap.data();state.tasks=Array.isArray(d.tasks)?d.tasks:state.tasks;state.settings={...state.settings,...(d.settings||{})};persist();renderTasks();renderTaskSelect();if(!state.running)preview();syncSettingsUI();$("saveStatus").textContent="Synced to cloud"})}catch(e){console.error(e);toast("Could not load cloud data; local data remains available")}})}
 else{setUserUI(null);$("accountDetail").textContent="Firebase not configured yet. Local storage is active."}
 
-loadLocal();applySettings();renderTasks();renderTaskSelect();preview();updateButtons();$("todayLabel").textContent=new Intl.DateTimeFormat(undefined,{weekday:"short",month:"short",day:"numeric"}).format(new Date()).toUpperCase();
+loadLocal();applySettings();renderTasks();renderTaskSelect();preview();updateButtons();publishTimerState(true);$("todayLabel").textContent=new Intl.DateTimeFormat(undefined,{weekday:"short",month:"short",day:"numeric"}).format(new Date()).toUpperCase();

@@ -12,6 +12,29 @@ A customizable Pomodoro / study planner built with HTML, CSS and vanilla JavaScr
 - **Local-first:** tasks and preferences are saved in `localStorage`.
 - **Optional cloud sync:** Firebase Google Authentication and Firestore.
 
+## Run as a Windows desktop app (Electron)
+
+The same project remains a static website for GitHub Pages and can also run as a Windows desktop application. Both versions use the same HTML, CSS and JavaScript files.
+
+1. Install **Node.js LTS** from https://nodejs.org/.
+2. Open this project folder in a terminal.
+3. Run `npm install`.
+4. Run `npm start` to launch the desktop app.
+5. On the Focus page, click **Floating timer**. In the desktop app it opens an always-on-top, draggable mini-window. Close the main app window and the floating timer remains open and keeps counting down.
+
+To build a Windows installer, run `npm run dist:win`. The installer will be created in the `dist` folder. Run this build on Windows.
+
+### Web version
+
+For GitHub Pages, deploy `index.html`, `styles.css`, `app.js`, `desktop-bridge.js`, and the `floating/` folder to the repository root. The **Floating timer** button opens a normal browser pop-up. Browsers do not allow ordinary websites to guarantee an always-on-top window above other applications; that capability is available in the Electron desktop app.
+
+### Notes
+
+- The floating window receives timer updates through `BroadcastChannel`. It keeps displaying the last active deadline if the main window is closed.
+- The desktop app is local-first. Browser local storage and desktop-app local storage are separate, because they run under different origins. If you want the exact same task list in both places, configure the optional Firebase cloud sync.
+- Firebase remains optional; without it, each version works independently and stores its data locally.
+- Never publish Firebase Admin credentials or service-account private keys.
+
 ## Run locally
 
 Because this project uses JavaScript ES modules, serve it from a local web server instead of opening `index.html` directly.

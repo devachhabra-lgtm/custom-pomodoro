@@ -1,0 +1,49 @@
+{
+  "name": "focus-loop",
+  "version": "1.0.0",
+  "description": "Focus Loop Pomodoro study workspace \u2014 web and Windows desktop",
+  "main": "electron/main.cjs",
+  "author": "Focus Loop",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis",
+    "dist:dir": "electron-builder --dir"
+  },
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.focusloop.desktop",
+    "productName": "Focus Loop",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "styles.css",
+      "app.js",
+      "desktop-bridge.js",
+      "floating/**/*",
+      "electron/**/*",
+      "README.md"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
