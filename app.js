@@ -5,10 +5,13 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChang
 import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const FIREBASE_CONFIG = {
-  apiKey: "YOUR_FIREBASE_API_KEY",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  appId: "YOUR_FIREBASE_APP_ID"
+  apiKey: "AIzaSyB3TNNrk-v6dyuGgecwvtCA5BP2fmwpyrg",
+  authDomain: "custom-pomodoro-6f9af.firebaseapp.com",
+  projectId: "custom-pomodoro-6f9af",
+  storageBucket: "custom-pomodoro-6f9af.firebasestorage.app",
+  messagingSenderId: "426700637075",
+  appId: "1:426700637075:web:e0dda00be7f7c794f99e66",
+  measurementId: "G-R41Q2Q67EX"
 };
 const firebaseReady = !Object.values(FIREBASE_CONFIG).some(v => String(v).startsWith("YOUR_"));
 let auth=null, db=null, currentUser=null, unsubscribeCloud=null;
