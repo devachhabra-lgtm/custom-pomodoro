@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a1020">
+<title>Focus Loop — Study workspace</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="midnight">
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="#" aria-label="Focus Loop home"><span class="brand-mark">◷</span><span>FOCUS LOOP</span></a>
+    <div class="side-label">WORKSPACE</div>
+    <nav class="nav">
+      <button class="nav-item active" data-page="focus"><span>◉</span> Focus</button>
+      <button class="nav-item" data-page="tasks"><span>☷</span> Tasks <b class="nav-count" id="taskNavCount">0</b></button>
+      <button class="nav-item" data-page="settings"><span>⚙</span> Settings</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sync-card">
+        <div class="sync-icon">☁</div>
+        <div><strong id="syncTitle">Saved on this device</strong><small id="syncSubtitle">Sign in to sync your tasks</small></div>
+      </div>
+      <button class="profile-button" id="profileButton">
+        <span class="avatar" id="avatar">G</span>
+        <span class="profile-text"><strong id="profileName">Guest workspace</strong><small id="profileEmail">Local data only</small></span>
+        <span class="profile-more">⋯</span>
+      </button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="mobile-brand"><span class="brand-mark">◷</span> FOCUS LOOP</div>
+      <div class="breadcrumb" id="breadcrumb">WORKSPACE <span>/</span> FOCUS</div>
+      <div class="top-actions">
+        <span class="local-indicator"><i></i> <span id="saveStatus">Saved locally</span></span>
+        <button class="top-avatar" id="topSignIn">Sign in with Google</button>
+      </div>
+    </header>
+
+    <section class="page active" id="page-focus">
+      <div class="page-heading">
+        <div><div class="eyebrow">YOUR PERSONAL STUDY SPACE</div><h1>Ready to focus?</h1><p>Choose what matters right now. We'll take care of the rhythm.</p></div>
+        <div class="date-chip" id="todayLabel">YOUR STUDY SESSION</div>
+      </div>
+      <div class="focus-layout">
+        <div class="panel timer-panel">
+          <div class="timer-header"><span class="live-state"><i class="live-dot"></i><span id="runState">READY</span></span><span class="mode-label" id="modeLabel">TOTAL TIME PLAN</span></div>
+          <div class="task-focus-select">
+            <label for="focusTask">WHAT ARE YOU WORKING ON?</label>
+            <select id="focusTask"><option value="">Choose a task…</option></select>
+            <div class="selected-task-note" id="selectedTaskNote">Select a task to connect this timer session to your study list.</div>
+          </div>
+          <div class="timer-face">
+            <div class="timer-ring" id="timerRing"><div class="timer-ring-inner">
+              <div class="phase" id="phase">FOCUS SESSION</div>
+              <div class="clock" id="clock">01:47:30</div>
+              <div class="clock-caption" id="clockCaption">TIME REMAINING</div>
+            </div></div>
+          </div>
+          <div class="timer-detail" id="timerDetail">Set up your session and start when you're ready.</div>
+          <div class="timer-stats">
+            <div><strong id="statSessions">0 / 6</strong><small>SESSIONS</small></div>
+            <div><strong id="statFocused">00:00</strong><small>FOCUSED</small></div>
+            <div><strong id="statBreaks">0</strong><small>BREAKS</small></div>
+          </div>
+          <div class="timer-controls">
+            <button class="button primary" id="startTimer">Start focus</button>
+            <button class="button" id="pauseTimer" disabled>Pause</button>
+            <button class="button" id="skipTimer" disabled>Skip</button>
+            <button class="button danger-ghost" id="stopTimer" disabled>Stop</button>
+          </div>
+          <div class="session-dots" id="sessionDots"></div>
+        </div>
+
+        <div class="right-stack">
+          <div class="panel setup-panel">
+            <div class="panel-title"><div><div class="eyebrow">01 / TIMER SETUP</div><h2>Build your session</h2></div></div>
+            <div class="mode-tabs"><button class="mode-tab active" data-mode="plan">Total time plan</button><button class="mode-tab" data-mode="loop">Endless cycle</button></div>
+            <div id="planSetup">
+              <p class="muted small">Total duration includes the breaks between focus sessions. No break is added after the final session.</p>
+              <div class="form-grid">
+                <label>Total duration · hours<input id="totalHours" type="number" min=".1" max="168" step=".25" value="12"></label>
+                <label>Focus sessions<input id="sessionCount" type="number" min="1" max="100" step="1" value="6"></label>
+                <label class="wide">Break between sessions · minutes<input id="planBreak" type="number" min="0" max="1440" step="5" value="15"></label>
+              </div>
+              <div class="calculation" id="planCalculation"></div>
+            </div>
+            <div id="loopSetup" hidden>
+              <p class="muted small">Repeat the same focus and break duration until you stop the timer.</p>
+              <div class="form-grid">
+                <label>Focus · hours<input id="focusHours" type="number" min="0" max="168" step=".5" value="2"></label>
+                <label>Extra focus · minutes<input id="focusMinutes" type="number" min="0" max="59" step="5" value="0"></label>
+                <label class="wide">Break · minutes<input id="loopBreak" type="number" min="0" max="1440" step="5" value="30"></label>
+              </div>
+              <div class="calculation" id="loopCalculation"></div>
+            </div>
+          </div>
+          <div class="panel quick-task-panel">
+            <div class="panel-title"><div><div class="eyebrow">YOUR NEXT STEP</div><h2>Task for this session</h2></div><button class="text-button" data-go="tasks">Manage tasks ↗</button></div>
+            <div id="focusTaskCard" class="focus-task-card empty-task"><span class="task-icon">✦</span><div><strong>No task selected</strong><small>Choose a task above or add one to your list.</small></div></div>
+            <div class="task-progress-wrap"><div class="progress-label"><span>Task progress</span><strong id="focusTaskProgress">—</strong></div><div class="progress-track"><i id="focusTaskProgressBar"></i></div></div>
+          </div>
+          <div class="panel tip-panel"><span class="tip-icon">✧</span><div><strong>Small steps, real momentum.</strong><p>Pick one clear outcome for this focus block. You can change tasks between sessions.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="page-tasks">
+      <div class="page-heading">
+        <div><div class="eyebrow">PLAN YOUR WORK</div><h1>Your tasks.</h1><p>Keep your study goals organized and choose one whenever you start focusing.</p></div>
+        <button class="button primary" id="addTaskTop">＋ Add a task</button>
+      </div>
+      <div class="task-summary-grid">
+        <div class="panel mini-stat"><small>ALL TASKS</small><strong id="allTaskCount">0</strong></div>
+        <div class="panel mini-stat"><small>IN PROGRESS</small><strong id="activeTaskCount">0</strong></div>
+        <div class="panel mini-stat"><small>COMPLETED</small><strong id="doneTaskCount">0</strong></div>
+      </div>
+      <div class="panel task-manager">
+        <div class="task-toolbar"><div class="filter-tabs"><button class="filter-tab active" data-filter="all">All tasks</button><button class="filter-tab" data-filter="active">Active</button><button class="filter-tab" data-filter="done">Completed</button></div><input id="taskSearch" class="search-input" placeholder="Search tasks…"></div>
+        <div id="taskList" class="task-list"></div>
+        <div id="emptyTasks" class="empty-state"><div class="empty-illustration">☷</div><h3>Your task list is clear.</h3><p>Add a study task, assignment or topic you want to finish.</p><button class="button primary" id="emptyAddTask">＋ Create your first task</button></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-settings">
+      <div class="page-heading"><div><div class="eyebrow">MAKE IT YOURS</div><h1>Settings.</h1><p>Personalize your timer, sounds, appearance and account preferences.</p></div></div>
+      <div class="settings-layout">
+        <div class="panel settings-card">
+          <div class="settings-heading"><span class="settings-icon">◷</span><div><h2>Timer preferences</h2><p>Choose your default timer mode and session lengths.</p></div></div>
+          <div class="settings-fields">
+            <label>Default timer mode<select id="defaultMode"><option value="plan">Total time plan</option><option value="loop">Endless cycle</option></select></label>
+            <label>Default total duration · hours<input id="setTotalHours" type="number" min=".1" max="168" step=".25"></label>
+            <label>Default focus sessions<input id="setSessionCount" type="number" min="1" max="100"></label>
+            <label>Default break · minutes<input id="setPlanBreak" type="number" min="0" max="1440"></label>
+            <label>Loop focus · hours<input id="setFocusHours" type="number" min="0" max="168" step=".5"></label>
+            <label>Loop focus · extra minutes<input id="setFocusMinutes" type="number" min="0" max="59"></label>
+            <label>Loop break · minutes<input id="setLoopBreak" type="number" min="0" max="1440"></label>
+          </div>
+          <button class="button primary settings-save" id="saveTimerSettings">Save timer preferences</button>
+        </div>
+        <div class="panel settings-card">
+          <div class="settings-heading"><span class="settings-icon">♫</span><div><h2>Sounds & notifications</h2><p>Set separate alerts for focus and break completion.</p></div></div>
+          <div class="settings-fields">
+            <label>Focus finished<select id="focusSound"><option value="bell">Soft bell</option><option value="chime">Bright chime</option><option value="digital">Digital pulse</option><option value="marimba">Marimba</option><option value="alarm">Classic alarm</option><option value="none">Silent</option></select></label>
+            <label>Break finished<select id="breakSound"><option value="chime">Bright chime</option><option value="bell">Soft bell</option><option value="digital">Digital pulse</option><option value="marimba">Marimba</option><option value="alarm">Classic alarm</option><option value="none">Silent</option></select></label>
+          </div>
+          <div class="inline-actions"><button class="button" id="testFocusSound">Test focus sound</button><button class="button" id="testBreakSound">Test break sound</button></div>
+          <div class="setting-note">End alarms repeat for at least 30 seconds, or until dismissed. Browser notifications are optional.</div>
+          <button class="button" id="enableNotifications">Enable browser notifications</button><span class="muted tiny" id="notificationStatus"></span>
+        </div>
+        <div class="panel settings-card">
+          <div class="settings-heading"><span class="settings-icon">◐</span><div><h2>Appearance & mood</h2><p>Choose a visual environment for your study sessions.</p></div></div>
+          <label>Theme</label><div class="theme-options">
+            <button class="theme-choice selected" data-theme="midnight"><i class="theme-dot midnight"></i>Midnight</button>
+            <button class="theme-choice" data-theme="forest"><i class="theme-dot forest"></i>Forest</button>
+            <button class="theme-choice" data-theme="sunset"><i class="theme-dot sunset"></i>Sunset</button>
+            <button class="theme-choice" data-theme="lavender"><i class="theme-dot lavender"></i>Lavender</button>
+            <button class="theme-choice" data-theme="paper"><i class="theme-dot paper"></i>Paper</button>
+          </div>
+          <label class="mood-label">Study mood<select id="studyMood"><option value="deep">Deep work</option><option value="calm">Calm & steady</option><option value="energy">High energy</option><option value="gentle">Gentle pace</option></select></label>
+        </div>
+        <div class="panel settings-card account-card">
+          <div class="settings-heading"><span class="settings-icon">◎</span><div><h2>Account & sync</h2><p>Sign in to keep your tasks synced across devices.</p></div></div>
+          <div class="account-status" id="accountStatus"><span class="account-avatar" id="accountAvatar">G</span><div><strong id="accountTitle">Guest workspace</strong><small id="accountDetail">Your tasks are stored locally in this browser.</small></div></div>
+          <button class="button primary" id="googleSignIn">Continue with Google</button>
+          <button class="button danger-ghost" id="googleSignOut" hidden>Sign out</button>
+          <div class="setting-note">Google sign-in and cloud sync require the Firebase configuration in <code>app.js</code>. Until configured, the app remains fully usable with local storage.</div>
+          <button class="text-button" id="exportData">Export my tasks and settings ↓</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="taskModal">
+ <form class="modal" id="taskForm">
+  <div class="modal-head"><div><div class="eyebrow">TASK MANAGER</div><h2 id="taskModalTitle">Create a task</h2></div><button type="button" class="icon-button" id="closeTaskModal">×</button></div>
+  <input type="hidden" id="editingTaskId">
+  <label>Task title<input id="taskTitle" maxlength="100" required placeholder="e.g. Revise linear algebra — eigenvalues"></label>
+  <label>Description <span class="muted">(optional)</span><textarea id="taskDescription" rows="3" maxlength="500" placeholder="What do you want to accomplish?"></textarea></label>
+  <div class="form-grid"><label>Subject / category<input id="taskSubject" maxlength="40" placeholder="e.g. Algebra"></label><label>Priority<select id="taskPriority"><option value="medium">Medium</option><option value="high">High</option><option value="low">Low</option></select></label></div>
+  <label>Target date <span class="muted">(optional)</span><input id="taskDue" type="date"></label>
+  <div class="modal-actions"><button type="button" class="button" id="cancelTask">Cancel</button><button type="submit" class="button primary">Save task</button></div>
+ </form>
+</div>
+
+<div class="alarm-overlay" id="alarmOverlay" role="dialog" aria-modal="true">
+ <div class="alarm-dialog"><div class="alarm-symbol" id="alarmSymbol">🔔</div><div class="eyebrow">SESSION TRANSITION</div><h2 id="alarmTitle">Focus session complete</h2><p id="alarmMessage">Your focus block has ended. Take a well-earned break.</p><button class="button primary" id="dismissAlarm">Dismiss alarm</button><small id="alarmNote">Alarm repeats for at least 30 seconds, or until dismissed.</small></div>
+</div>
+<div class="toast" id="toast"></div>
+<script type="module" src="app.js"></script>
+</body></html>
